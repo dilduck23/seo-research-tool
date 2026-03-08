@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SEO Content Research - Multi-Plataforma + Trends</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #0f0f13; --surface: #1a1a24; --surface2: #22223a;
+            --border: #2a2a40; --text: #e4e4f0; --text-dim: #8888a8;
+            --accent: #6366f1; --accent-glow: rgba(99,102,241,0.15);
+            --green: #10b981; --pink: #ec4899; --amber: #f59e0b;
+            --cyan: #06b6d4; --purple: #8b5cf6; --red: #ef4444;
+            --radius: 12px;
+        }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+        header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 0; }
+        .header-inner { max-width: 1200px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; }
+        .logo { display: flex; align-items: center; gap: 12px; }
+        .logo-icon { width: 40px; height: 40px; background: linear-gradient(135deg, var(--accent), var(--purple)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; }
+        .logo h1 { font-size: 18px; font-weight: 700; }
+        .logo span { color: var(--text-dim); font-size: 12px; }
+
+        .search-section { max-width: 1200px; margin: 0 auto; padding: 48px 24px 20px; text-align: center; }
+        .search-section h2 { font-size: 30px; font-weight: 700; margin-bottom: 6px; background: linear-gradient(135deg, var(--text), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .search-section p { color: var(--text-dim); margin-bottom: 28px; font-size: 14px; }
+        .search-box { display: flex; max-width: 640px; margin: 0 auto 20px; background: var(--surface); border: 2px solid var(--border); border-radius: 14px; overflow: hidden; transition: border-color 0.3s; }
+        .search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 30px var(--accent-glow); }
+        .search-box input { flex: 1; background: none; border: none; padding: 16px 20px; font-size: 15px; color: var(--text); outline: none; }
+        .search-box input::placeholder { color: var(--text-dim); }
+        .search-box button { padding: 16px 28px; background: linear-gradient(135deg, var(--accent), var(--purple)); color: white; border: none; font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+        .search-box button:hover { opacity: 0.9; }
+        .search-box button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .options-row { max-width: 640px; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; gap: 16px; }
+        .toggle-wrap { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-dim); }
+        .toggle { position: relative; width: 44px; height: 24px; cursor: pointer; }
+        .toggle input { opacity: 0; width: 0; height: 0; }
+        .toggle .slider { position: absolute; inset: 0; background: var(--surface2); border-radius: 12px; border: 1px solid var(--border); transition: background 0.3s; }
+        .toggle .slider::before { content: ''; position: absolute; width: 18px; height: 18px; left: 3px; top: 2px; background: var(--text-dim); border-radius: 50%; transition: transform 0.3s, background 0.3s; }
+        .toggle input:checked + .slider { background: var(--accent); border-color: var(--accent); }
+        .toggle input:checked + .slider::before { transform: translateX(19px); background: white; }
+
+        .platform-selector { max-width: 640px; margin: 0 auto; }
+        .platform-label { font-size: 13px; color: var(--text-dim); margin-bottom: 10px; }
+        .platform-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+        .platform-chip { display: flex; align-items: center; gap: 8px; padding: 10px 18px; background: var(--surface); border: 2px solid var(--border); border-radius: 10px; cursor: pointer; transition: all 0.2s; user-select: none; }
+        .platform-chip:hover { border-color: var(--text-dim); }
+        .platform-chip.selected { border-color: var(--accent); background: var(--accent-glow); }
+        .platform-chip .chip-icon { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: white; }
+        .platform-chip .chip-text { font-size: 13px; font-weight: 500; }
+        .platform-chip .chip-desc { font-size: 11px; color: var(--text-dim); }
+
+        .progress-section { max-width: 1200px; margin: 0 auto; padding: 24px; display: none; }
+        .progress-section.active { display: block; }
+        .progress-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+        .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .progress-header h3 { font-size: 15px; }
+        .progress-pct { font-size: 26px; font-weight: 700; color: var(--accent); }
+        .progress-bar-bg { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; margin-bottom: 10px; }
+        .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--purple)); border-radius: 3px; transition: width 0.4s ease; width: 0%; }
+        .progress-step { font-size: 12px; color: var(--text-dim); }
+        .btn-cancel { padding: 8px 14px; background: transparent; border: 1px solid var(--red); color: var(--red); border-radius: 8px; cursor: pointer; font-size: 12px; }
+        .btn-cancel:hover { background: rgba(239,68,68,0.1); }
+
+        .stats-bar { max-width: 1200px; margin: 0 auto; padding: 0 24px 24px; display: none; }
+        .stats-bar.active { display: block; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+        .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; text-align: center; }
+        .stat-number { font-size: 26px; font-weight: 700; margin-bottom: 2px; }
+        .stat-label { font-size: 11px; color: var(--text-dim); }
+
+        .results-section { max-width: 1200px; margin: 0 auto; padding: 0 24px 60px; display: none; }
+        .results-section.active { display: block; }
+        .platform-tabs { display: flex; gap: 4px; margin-bottom: 20px; background: var(--surface); padding: 4px; border-radius: 12px; border: 1px solid var(--border); flex-wrap: wrap; }
+        .platform-tab { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 8px; border: none; background: none; color: var(--text-dim); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+        .platform-tab:hover { color: var(--text); background: var(--surface2); }
+        .platform-tab.active { background: var(--accent); color: white; }
+        .platform-tab .pt-icon { width: 22px; height: 22px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: white; }
+        .platform-tab .pt-badge { background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 10px; font-size: 11px; }
+        .platform-tab.active .pt-badge { background: rgba(255,255,255,0.3); }
+        .platform-content { display: none; }
+        .platform-content.active { display: block; }
+
+        .tabs-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+        .tabs { display: flex; gap: 3px; background: var(--surface); padding: 3px; border-radius: 10px; border: 1px solid var(--border); flex-wrap: wrap; }
+        .tab { padding: 8px 14px; border-radius: 7px; border: none; background: none; color: var(--text-dim); font-size: 13px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .tab:hover { color: var(--text); background: var(--surface2); }
+        .tab.active { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+        .tab .badge { background: var(--surface2); padding: 1px 7px; border-radius: 10px; font-size: 11px; }
+        .tab.active .badge { background: var(--accent); color: white; }
+
+        .btn-export { padding: 9px 18px; background: var(--green); color: white; border: none; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        .btn-export:hover { opacity: 0.9; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .results-grid { display: grid; gap: 12px; }
+        .mod-group { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+        .mod-header { padding: 14px 18px; background: var(--surface2); display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: background 0.15s; }
+        .mod-header:hover { background: var(--border); }
+        .mod-title { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 10px; }
+        .mod-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+        .mod-count { font-size: 12px; color: var(--text-dim); background: var(--surface); padding: 3px 10px; border-radius: 20px; }
+        .mod-items { max-height: 0; overflow: hidden; transition: max-height 0.3s ease, padding 0.3s ease; }
+        .mod-items.open { max-height: 2000px; padding: 6px 0; }
+        .mod-item { padding: 8px 18px 8px 36px; font-size: 13px; color: var(--text-dim); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; transition: background 0.15s; }
+        .mod-item:last-child { border-bottom: none; }
+        .mod-item:hover { background: var(--surface2); color: var(--text); }
+        .mod-item .arrow { color: var(--accent); font-size: 11px; }
+        .mod-item .trend-badge { margin-left: auto; padding: 2px 8px; border-radius: 8px; font-size: 11px; font-weight: 600; }
+        .trend-high { background: rgba(16,185,129,0.15); color: var(--green); }
+        .trend-med { background: rgba(245,158,11,0.15); color: var(--amber); }
+        .trend-low { background: rgba(136,136,168,0.1); color: var(--text-dim); }
+
+        .overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+        .overview-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+        .overview-card h3 { font-size: 15px; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+        .chart-bar-group { margin-bottom: 10px; }
+        .chart-bar-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+        .chart-bar-label span:last-child { color: var(--text-dim); }
+        .chart-bar-track { height: 7px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+        .chart-bar-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+
+        .keyword-cloud { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+        .kw-tag { padding: 5px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; font-size: 12px; color: var(--text-dim); transition: all 0.2s; cursor: default; }
+        .kw-tag:hover { border-color: var(--accent); color: var(--text); }
+        .kw-tag.popular { background: var(--accent-glow); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+        .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 14px; }
+        .compare-card { background: var(--surface2); border-radius: 10px; padding: 16px; text-align: center; }
+        .compare-card .cc-icon { width: 36px; height: 36px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: white; margin-bottom: 8px; }
+        .compare-card .cc-num { font-size: 24px; font-weight: 700; }
+        .compare-card .cc-label { font-size: 11px; color: var(--text-dim); }
+
+        /* TRENDS SECTION */
+        .trends-section { margin-bottom: 20px; }
+        .trend-indicator { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+        .trend-up { background: rgba(16,185,129,0.15); color: var(--green); }
+        .trend-down { background: rgba(239,68,68,0.15); color: var(--red); }
+        .trend-stable { background: rgba(245,158,11,0.15); color: var(--amber); }
+
+        /* Sparkline chart via CSS */
+        .sparkline { display: flex; align-items: flex-end; gap: 2px; height: 80px; padding: 8px 0; }
+        .spark-bar { flex: 1; background: var(--accent); border-radius: 2px 2px 0 0; min-width: 4px; transition: height 0.3s; opacity: 0.6; }
+        .spark-bar:hover { opacity: 1; }
+        .spark-bar.current { background: var(--green); opacity: 1; }
+
+        .country-list { display: grid; gap: 6px; margin-top: 8px; }
+        .country-row { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+        .country-bar-bg { flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+        .country-bar { height: 100%; background: var(--cyan); border-radius: 3px; }
+        .country-name { width: 130px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .country-val { width: 30px; text-align: right; color: var(--text-dim); font-size: 12px; }
+
+        .score-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+        .score-table th { text-align: left; font-size: 12px; color: var(--text-dim); padding: 6px 8px; border-bottom: 1px solid var(--border); }
+        .score-table td { padding: 6px 8px; font-size: 13px; border-bottom: 1px solid var(--border); }
+        .score-bar-cell { width: 120px; }
+        .score-mini-bar { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+        .score-mini-fill { height: 100%; border-radius: 3px; }
+
+        @media (max-width: 768px) {
+            .search-section h2 { font-size: 22px; }
+            .search-box { flex-direction: column; }
+            .search-box button { padding: 14px; }
+            .platform-chips { flex-direction: column; align-items: stretch; }
+            .overview-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-inner">
+        <div class="logo">
+            <div class="logo-icon">S</div>
+            <div><h1>SEO Research</h1><span>Multi-Plataforma + Trends</span></div>
+        </div>
+        <div style="color:var(--text-dim); font-size:12px;">Local App v3.0</div>
+    </div>
+</header>
+
+<section class="search-section">
+    <h2>Descubre que busca la gente</h2>
+    <p>Google, YouTube, Bing, Amazon, Shopping + Google Trends</p>
+    <div class="search-box">
+        <input type="text" id="keyword-input" placeholder="Ej: ampollas de cabello, marketing digital..." autofocus>
+        <button id="btn-search" onclick="iniciarBusqueda()">Buscar</button>
+    </div>
+    <div class="options-row">
+        <label class="toggle-wrap">
+            <label class="toggle"><input type="checkbox" id="trends-toggle" checked><span class="slider"></span></label>
+            Google Trends (tendencias + paises)
+        </label>
+    </div>
+    <div class="platform-selector">
+        <div class="platform-label">Selecciona plataformas:</div>
+        <div class="platform-chips" id="platform-chips"></div>
+    </div>
+</section>
+
+<section class="progress-section" id="progress-section">
+    <div class="progress-card">
+        <div class="progress-header">
+            <div><h3 id="progress-keyword">Buscando...</h3><div class="progress-step" id="progress-step">Iniciando...</div></div>
+            <div style="display:flex; align-items:center; gap:14px;">
+                <div class="progress-pct" id="progress-pct">0%</div>
+                <button class="btn-cancel" onclick="cancelarBusqueda()">Cancelar</button>
+            </div>
+        </div>
+        <div class="progress-bar-bg"><div class="progress-bar" id="progress-bar"></div></div>
+    </div>
+</section>
+
+<section class="stats-bar" id="stats-bar"><div class="stats-grid" id="stats-grid"></div></section>
+<section class="results-section" id="results-section">
+    <div class="platform-tabs" id="platform-tabs-bar"></div>
+    <div id="platform-contents"></div>
+</section>
+
+<script>
+const CATEGORIAS = {{ categorias | tojson }};
+const PLATAFORMAS = {{ plataformas | tojson }};
+const CAT_KEYS = Object.keys(CATEGORIAS);
+let busquedaId = null, pollingInterval = null;
+let selectedPlatforms = new Set(['google', 'youtube']);
+
+(function initChips() {
+    const c = document.getElementById('platform-chips');
+    for (const [id, p] of Object.entries(PLATAFORMAS)) {
+        const chip = document.createElement('div');
+        chip.className = 'platform-chip' + (selectedPlatforms.has(id) ? ' selected' : '');
+        chip.dataset.plat = id;
+        chip.innerHTML = `<div class="chip-icon" style="background:${p.color}">${p.icono}</div><div><div class="chip-text">${p.nombre}</div><div class="chip-desc">${p.descripcion}</div></div>`;
+        chip.onclick = () => { if (selectedPlatforms.has(id)) { if (selectedPlatforms.size > 1) { selectedPlatforms.delete(id); chip.classList.remove('selected'); } } else { selectedPlatforms.add(id); chip.classList.add('selected'); } };
+        c.appendChild(chip);
+    }
+})();
+
+document.getElementById('keyword-input').addEventListener('keydown', e => { if (e.key === 'Enter') iniciarBusqueda(); });
+
+async function iniciarBusqueda() {
+    const input = document.getElementById('keyword-input');
+    const keyword = input.value.trim();
+    if (!keyword) return input.focus();
+    const trends = document.getElementById('trends-toggle').checked;
+    document.getElementById('btn-search').disabled = true;
+    document.getElementById('progress-section').classList.add('active');
+    document.getElementById('stats-bar').classList.remove('active');
+    document.getElementById('results-section').classList.remove('active');
+    document.getElementById('progress-keyword').textContent = `Buscando: "${keyword}"` + (trends ? ' + Trends' : '');
+    document.getElementById('progress-bar').style.width = '0%';
+    document.getElementById('progress-pct').textContent = '0%';
+    try {
+        const res = await fetch('/api/buscar', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({keyword, plataformas: [...selectedPlatforms], trends}) });
+        const data = await res.json();
+        busquedaId = data.busqueda_id;
+        pollingInterval = setInterval(consultarEstado, 1500);
+    } catch(e) { alert('Error: ' + e.message); document.getElementById('btn-search').disabled = false; }
+}
+
+async function consultarEstado() {
+    if (!busquedaId) return;
+    try {
+        const res = await fetch(`/api/estado/${busquedaId}`);
+        const data = await res.json();
+        document.getElementById('progress-pct').textContent = data.progreso + '%';
+        document.getElementById('progress-bar').style.width = data.progreso + '%';
+        document.getElementById('progress-step').textContent = data.paso_actual || '';
+        if (data.status === 'done' || data.status === 'cancelled') {
+            clearInterval(pollingInterval); pollingInterval = null;
+            document.getElementById('progress-section').classList.remove('active');
+            document.getElementById('btn-search').disabled = false;
+            if (data.status === 'done') mostrarResultados(data);
+        }
+    } catch(e) { console.error(e); }
+}
+
+async function cancelarBusqueda() {
+    if (!busquedaId) return;
+    await fetch(`/api/cancelar/${busquedaId}`, {method: 'POST'});
+    clearInterval(pollingInterval);
+    document.getElementById('progress-section').classList.remove('active');
+    document.getElementById('btn-search').disabled = false;
+}
+
+function trendBadge(score) {
+    if (score === undefined || score === null || score === '') return '';
+    const s = parseFloat(score);
+    if (s >= 50) return `<span class="trend-badge trend-high">${s}</span>`;
+    if (s >= 20) return `<span class="trend-badge trend-med">${s}</span>`;
+    return `<span class="trend-badge trend-low">${s}</span>`;
+}
+
+function mostrarResultados(data) {
+    const resultados = data.resultados;
+    const trends = data.trends;
+    const trendsScores = (trends && trends.disponible) ? (trends.sugerencias_scores || {}) : {};
+    const platsUsadas = Object.keys(resultados).filter(p => Object.keys(resultados[p]).length > 0);
+
+    let totalGlobal = 0, platCounts = {};
+    for (const p of platsUsadas) {
+        let c = 0;
+        for (const sugs of Object.values(resultados[p])) { for (const s of Object.values(sugs)) c += s.length; }
+        platCounts[p] = c; totalGlobal += c;
+    }
+
+    // Stats
+    const sg = document.getElementById('stats-grid');
+    let sh = `<div class="stat-card"><div class="stat-number" style="color:var(--accent)">${totalGlobal}</div><div class="stat-label">Sugerencias</div></div>
+        <div class="stat-card"><div class="stat-number" style="color:var(--green)">${platsUsadas.length}</div><div class="stat-label">Plataformas</div></div>`;
+    if (trends && trends.disponible && trends.keyword_principal.promedio) {
+        const kp = trends.keyword_principal;
+        const tColor = kp.tendencia === 'subiendo' ? 'var(--green)' : kp.tendencia === 'bajando' ? 'var(--red)' : 'var(--amber)';
+        const tArrow = kp.tendencia === 'subiendo' ? '&#9650;' : kp.tendencia === 'bajando' ? '&#9660;' : '&#9644;';
+        sh += `<div class="stat-card"><div class="stat-number" style="color:${tColor}">${kp.actual}<small>/100</small></div><div class="stat-label">Trends actual</div></div>`;
+        sh += `<div class="stat-card"><div class="stat-number" style="color:${tColor}">${tArrow}</div><div class="stat-label">Tendencia: ${kp.tendencia}</div></div>`;
+    }
+    for (const p of platsUsadas) { const pl = PLATAFORMAS[p]; sh += `<div class="stat-card"><div class="stat-number" style="color:${pl.color}">${platCounts[p]}</div><div class="stat-label">${pl.nombre}</div></div>`; }
+    sg.innerHTML = sh;
+    document.getElementById('stats-bar').classList.add('active');
+
+    // Tabs
+    const tabsBar = document.getElementById('platform-tabs-bar');
+    const contents = document.getElementById('platform-contents');
+    tabsBar.innerHTML = ''; contents.innerHTML = '';
+
+    tabsBar.innerHTML += `<button class="platform-tab active" data-ptab="resumen" onclick="switchPlatform('resumen')"><span class="pt-icon" style="background:var(--accent)">R</span> Resumen <span class="pt-badge">${totalGlobal}</span></button>`;
+    if (trends && trends.disponible) {
+        tabsBar.innerHTML += `<button class="platform-tab" data-ptab="trends" onclick="switchPlatform('trends')"><span class="pt-icon" style="background:var(--green)">T</span> Trends</button>`;
+    }
+    for (const p of platsUsadas) { const pl = PLATAFORMAS[p]; tabsBar.innerHTML += `<button class="platform-tab" data-ptab="${p}" onclick="switchPlatform('${p}')"><span class="pt-icon" style="background:${pl.color}">${pl.icono}</span> ${pl.nombre} <span class="pt-badge">${platCounts[p]}</span></button>`; }
+    tabsBar.innerHTML += `<button class="btn-export" style="margin-left:auto" onclick="exportarCSV()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> CSV</button>`;
+
+    // === RESUMEN ===
+    let rHTML = '<div class="platform-content active" id="pcontent-resumen">';
+    rHTML += '<div class="overview-card" style="margin-bottom:14px"><h3>Resultados por plataforma</h3><div class="compare-grid">';
+    for (const p of platsUsadas) { const pl = PLATAFORMAS[p]; rHTML += `<div class="compare-card"><div class="cc-icon" style="background:${pl.color}">${pl.icono}</div><div class="cc-num" style="color:${pl.color}">${platCounts[p]}</div><div class="cc-label">${pl.nombre}</div></div>`; }
+    rHTML += '</div></div><div class="overview-grid">';
+
+    // Category bars
+    rHTML += '<div class="overview-card"><h3>Por categoria</h3>';
+    let catTotals = {};
+    for (const catId of CAT_KEYS) { let n = 0; for (const p of platsUsadas) { const cd = resultados[p][catId] || {}; for (const s of Object.values(cd)) n += s.length; } catTotals[catId] = n; }
+    const maxCat = Math.max(...Object.values(catTotals), 1);
+    for (const catId of CAT_KEYS) { const cat = CATEGORIAS[catId]; const n = catTotals[catId]; const pct = Math.round((n/maxCat)*100); rHTML += `<div class="chart-bar-group"><div class="chart-bar-label"><span>${cat.nombre}</span><span>${n}</span></div><div class="chart-bar-track"><div class="chart-bar-fill" style="width:${pct}%;background:${cat.color}"></div></div></div>`; }
+    rHTML += '</div>';
+
+    // Keyword cloud
+    rHTML += '<div class="overview-card"><h3>Top Keywords</h3><div class="keyword-cloud">';
+    let allSugs = [];
+    for (const p of platsUsadas) { for (const cats of Object.values(resultados[p])) { for (const sugs of Object.values(cats)) allSugs.push(...sugs); } }
+    let unique = [...new Set(allSugs)].sort((a,b) => a.length - b.length).slice(0, 50);
+    unique.forEach((kw, i) => { rHTML += `<span class="${i < 12 ? 'kw-tag popular' : 'kw-tag'}">${kw}</span>`; });
+    rHTML += '</div></div></div></div>';
+    contents.innerHTML += rHTML;
+
+    // === TRENDS TAB ===
+    if (trends && trends.disponible) {
+        let tHTML = '<div class="platform-content" id="pcontent-trends"><div class="trends-section">';
+        const kp = trends.keyword_principal || {};
+
+        tHTML += '<div class="overview-grid">';
+
+        // Sparkline chart
+        tHTML += '<div class="overview-card"><h3>Tendencia 12 meses';
+        if (kp.tendencia) {
+            const cls = kp.tendencia === 'subiendo' ? 'trend-up' : kp.tendencia === 'bajando' ? 'trend-down' : 'trend-stable';
+            const arrow = kp.tendencia === 'subiendo' ? '&#9650;' : kp.tendencia === 'bajando' ? '&#9660;' : '&#9644;';
+            tHTML += ` <span class="trend-indicator ${cls}">${arrow} ${kp.tendencia}</span>`;
+        }
+        tHTML += '</h3>';
+        if (trends.tendencia_12m && trends.tendencia_12m.length > 0) {
+            const maxVal = Math.max(...trends.tendencia_12m.map(d => d.valor), 1);
+            tHTML += '<div class="sparkline">';
+            trends.tendencia_12m.forEach((d, i) => {
+                const h = Math.max((d.valor / maxVal) * 100, 3);
+                const isLast = i === trends.tendencia_12m.length - 1;
+                tHTML += `<div class="spark-bar${isLast ? ' current' : ''}" style="height:${h}%" title="${d.fecha}: ${d.valor}"></div>`;
+            });
+            tHTML += '</div>';
+            tHTML += `<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-dim);margin-top:4px"><span>${trends.tendencia_12m[0].fecha}</span><span>Promedio: ${kp.promedio || '-'}</span><span>${trends.tendencia_12m[trends.tendencia_12m.length-1].fecha}</span></div>`;
+        }
+        tHTML += '</div>';
+
+        // Countries
+        if (trends.paises && trends.paises.length > 0) {
+            tHTML += '<div class="overview-card"><h3>Interes por pais</h3><div class="country-list">';
+            trends.paises.forEach(p => {
+                tHTML += `<div class="country-row"><span class="country-name">${p.pais}</span><div class="country-bar-bg"><div class="country-bar" style="width:${p.interes}%"></div></div><span class="country-val">${p.interes}</span></div>`;
+            });
+            tHTML += '</div></div>';
+        }
+
+        // Sugerencias con score
+        if (Object.keys(trendsScores).length > 0) {
+            tHTML += '<div class="overview-card" style="grid-column:1/-1"><h3>Score de Tendencia por Keyword</h3>';
+            tHTML += '<table class="score-table"><thead><tr><th>Keyword</th><th>Score relativo</th><th>Promedio</th><th></th></tr></thead><tbody>';
+            const sorted = Object.entries(trendsScores).sort((a,b) => b[1].score_relativo - a[1].score_relativo);
+            sorted.forEach(([kw, info]) => {
+                const s = info.score_relativo;
+                const color = s >= 50 ? 'var(--green)' : s >= 20 ? 'var(--amber)' : 'var(--text-dim)';
+                tHTML += `<tr><td>${kw}</td><td><strong style="color:${color}">${s}</strong></td><td style="color:var(--text-dim)">${info.promedio_absoluto}</td><td class="score-bar-cell"><div class="score-mini-bar"><div class="score-mini-fill" style="width:${s}%;background:${color}"></div></div></td></tr>`;
+            });
+            tHTML += '</tbody></table></div>';
+        }
+
+        // Related / Rising
+        if (trends.related_top && trends.related_top.length > 0) {
+            tHTML += '<div class="overview-card"><h3>Related Queries (Top)</h3><div class="keyword-cloud">';
+            trends.related_top.forEach((q, i) => { tHTML += `<span class="${i < 5 ? 'kw-tag popular' : 'kw-tag'}">${q.query} (${q.value})</span>`; });
+            tHTML += '</div></div>';
+        }
+        if (trends.rising_queries && trends.rising_queries.length > 0) {
+            tHTML += '<div class="overview-card"><h3>Rising Queries (En alza)</h3><div class="keyword-cloud">';
+            trends.rising_queries.forEach(q => { tHTML += `<span class="kw-tag popular">${q.query} (${q.value})</span>`; });
+            tHTML += '</div></div>';
+        }
+
+        tHTML += '</div></div></div>';
+        contents.innerHTML += tHTML;
+    }
+
+    // === PER PLATFORM ===
+    for (const p of platsUsadas) {
+        const pl = PLATAFORMAS[p]; const platRes = resultados[p];
+        let html = `<div class="platform-content" id="pcontent-${p}">`;
+        html += '<div class="tabs-header"><div class="tabs">';
+        html += `<button class="tab active" data-ctab="${p}-overview" onclick="switchCatTab('${p}','overview')">Resumen <span class="badge">${platCounts[p]}</span></button>`;
+        for (const catId of CAT_KEYS) { const cd = platRes[catId] || {}; let n = 0; for (const s of Object.values(cd)) n += s.length; if (n === 0) continue; html += `<button class="tab" data-ctab="${p}-${catId}" onclick="switchCatTab('${p}','${catId}')">${CATEGORIAS[catId].nombre} <span class="badge">${n}</span></button>`; }
+        html += '</div></div>';
+
+        // Overview
+        html += `<div class="tab-content active" id="ctab-${p}-overview"><div class="overview-grid">`;
+        html += `<div class="overview-card"><h3>Categorias - ${pl.nombre}</h3>`;
+        for (const catId of CAT_KEYS) { const cat = CATEGORIAS[catId]; const cd = platRes[catId] || {}; let n = 0; for (const s of Object.values(cd)) n += s.length; const pct = platCounts[p] > 0 ? Math.round((n/platCounts[p])*100) : 0; html += `<div class="chart-bar-group"><div class="chart-bar-label"><span>${cat.nombre}</span><span>${n}</span></div><div class="chart-bar-track"><div class="chart-bar-fill" style="width:${pct}%;background:${cat.color}"></div></div></div>`; }
+        html += '</div>';
+        let platSugs = []; for (const cats of Object.values(platRes)) { for (const sugs of Object.values(cats)) platSugs.push(...sugs); }
+        let pu = [...new Set(platSugs)].sort((a,b) => a.length - b.length).slice(0, 30);
+        html += `<div class="overview-card"><h3>Top - ${pl.nombre}</h3><div class="keyword-cloud">`;
+        pu.forEach((kw, i) => { html += `<span class="${i < 8 ? 'kw-tag popular' : 'kw-tag'}">${kw}</span>`; });
+        html += '</div></div></div></div>';
+
+        // Category detail
+        for (const catId of CAT_KEYS) {
+            const cat = CATEGORIAS[catId]; const cd = platRes[catId] || {};
+            if (Object.keys(cd).length === 0) continue;
+            html += `<div class="tab-content" id="ctab-${p}-${catId}"><div class="results-grid">`;
+            for (const [mod, sugs] of Object.entries(cd)) {
+                html += `<div class="mod-group"><div class="mod-header" onclick="this.nextElementSibling.classList.toggle('open')"><div class="mod-title"><span class="mod-dot" style="background:${cat.color}"></span>${mod}</div><span class="mod-count">${sugs.length}</span></div><div class="mod-items open">`;
+                for (const s of sugs) {
+                    const tb = (trendsScores[s]) ? trendBadge(trendsScores[s].score_relativo) : '';
+                    html += `<div class="mod-item"><span class="arrow">&#9656;</span> ${s}${tb}</div>`;
+                }
+                html += '</div></div>';
+            }
+            html += '</div></div>';
+        }
+        html += '</div>';
+        contents.innerHTML += html;
+    }
+    // Show saved files notification
+    if (data.archivos_guardados) {
+        const ag = data.archivos_guardados;
+        const csvName = ag.csv ? ag.csv.split('/').pop() : '';
+        const jsonName = ag.json ? ag.json.split('/').pop() : '';
+        const notif = document.createElement('div');
+        notif.style.cssText = 'max-width:1200px;margin:0 auto 16px;padding:0 24px';
+        notif.innerHTML = `<div style="background:var(--surface);border:1px solid var(--green);border-radius:12px;padding:16px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <span style="color:var(--green);font-size:18px">&#10003;</span>
+            <span style="font-size:14px"><strong>Archivos guardados en Reportes/</strong></span>
+            <span style="background:var(--surface2);padding:4px 12px;border-radius:8px;font-size:12px;color:var(--cyan)">${csvName}</span>
+            <span style="background:var(--surface2);padding:4px 12px;border-radius:8px;font-size:12px;color:var(--amber)">${jsonName}</span>
+        </div>`;
+        document.getElementById('results-section').before(notif);
+    }
+
+    document.getElementById('results-section').classList.add('active');
+}
+
+function switchPlatform(id) { document.querySelectorAll('.platform-tab').forEach(t => t.classList.toggle('active', t.dataset.ptab === id)); document.querySelectorAll('.platform-content').forEach(c => c.classList.toggle('active', c.id === `pcontent-${id}`)); }
+function switchCatTab(p, c) { const f = `${p}-${c === 'overview' ? 'overview' : c}`; document.querySelectorAll(`[data-ctab^="${p}-"]`).forEach(t => t.classList.toggle('active', t.dataset.ctab === f)); document.querySelectorAll(`[id^="ctab-${p}-"]`).forEach(el => el.classList.toggle('active', el.id === `ctab-${f}`)); }
+function exportarCSV() { if (busquedaId) window.location.href = `/api/exportar/${busquedaId}`; }
+</script>
+</body>
+</html>
