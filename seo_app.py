@@ -192,16 +192,35 @@ def suggest_bing(query):
 
 
 def suggest_amazon(query):
-    """Amazon Autocomplete."""
+    """Amazon Autocomplete — consulta Amazon US + Mexico para maximo cobertura."""
     q = urllib.parse.quote(query)
-    text = _request(
-        f"https://completion.amazon.com/api/2017/suggestions?mid=AKL0VHR6VP646&alias=aps"
-        f"&prefix={q}&event=onKeyPress&limit=10&fb=1&suggestion-type=KEYWORD"
-    )
-    if text:
-        data = json.loads(text)
-        return [s['value'] for s in data.get('suggestions', [])]
-    return []
+    resultados = []
+    vistas = set()
+
+    # Amazon US (ATVPDKIKX0DER) — funciona con espanol e ingles
+    MARKETPLACES = [
+        ("https://completion.amazon.com/api/2017/suggestions"
+         f"?mid=ATVPDKIKX0DER&alias=aps&prefix={q}"
+         "&event=onKeyPress&limit=10&fb=1&suggestion-type=KEYWORD"),
+        ("https://completion.amazon.com.mx/api/2017/suggestions"
+         f"?mid=A1AM78C64UM0Y8&alias=aps&prefix={q}"
+         "&event=onKeyPress&limit=10&fb=1&suggestion-type=KEYWORD"),
+    ]
+
+    for url in MARKETPLACES:
+        text = _request(url)
+        if text:
+            try:
+                data = json.loads(text)
+                for s in data.get('suggestions', []):
+                    val = s.get('value', '')
+                    if val and val.lower() not in vistas:
+                        vistas.add(val.lower())
+                        resultados.append(val)
+            except Exception:
+                pass
+
+    return resultados
 
 
 def suggest_shopping(query):
@@ -355,7 +374,7 @@ def obtener_trends(keyword, sugerencias_unicas):
 #  LOGICA DE BUSQUEDA
 # ============================================================
 
-def ejecutar_busqueda(busqueda_id, keyword, plataformas_seleccionadas, incluir_trends):
+def ejecutar_busqueda(busqueda_id, keyword, plataformas_seleccionadas, incluir_trends, keyword_en=None):
     """Ejecuta la busqueda completa en background."""
     estado = busquedas_activas[busqueda_id]
     estado["status"] = "running"
@@ -366,6 +385,55 @@ def ejecutar_busqueda(busqueda_id, keyword, plataformas_seleccionadas, incluir_t
     if incluir_trends:
         total_pasos = int(total_pasos * 1.1)
     procesados = 0
+
+    # Modificadores en ingles para Amazon cuando se usa keyword_en
+    MODS_EN = {
+        "preguntas": {
+            "posicion": "prefijo",
+            "modificadores": [
+                "what is", "how to use", "how to apply", "how to make",
+                "why use", "why is", "when to use", "where to buy",
+                "which is best", "is it good", "is it safe",
+                "best way to", "can you",
+            ]
+        },
+        "preposiciones": {
+            "posicion": "sufijo",
+            "modificadores": [
+                "with", "without", "for", "against",
+                "in", "on", "before", "after",
+                "near", "like",
+            ]
+        },
+        "comparaciones": {
+            "posicion": "sufijo",
+            "modificadores": [
+                "vs", "or", "better than", "compared to",
+                "similar to", "alternative to",
+            ]
+        },
+        "comercial": {
+            "posicion": "sufijo",
+            "modificadores": [
+                "price", "cheap", "deal", "discount",
+                "best brand", "recommended", "top rated",
+                "review", "worth it", "buy", "free shipping",
+            ]
+        },
+        "contexto": {
+            "posicion": "sufijo",
+            "modificadores": [
+                "for beginners", "professional", "homemade",
+                "natural", "fast", "easy",
+                "step by step", "tutorial", "guide",
+                "benefits", "results", "2025", "2026",
+            ]
+        },
+        "alfabetico": {
+            "posicion": "sufijo",
+            "modificadores": list("abcdefghijklmnopqrstuvwxyz"),
+        },
+    }
 
     for plat_id in plataformas_seleccionadas:
         if estado.get("cancelar"):
@@ -379,21 +447,33 @@ def ejecutar_busqueda(busqueda_id, keyword, plataformas_seleccionadas, incluir_t
         plat_nombre = PLATAFORMAS[plat_id]["nombre"]
         estado["resultados"][plat_id] = {}
 
+        # Usar keyword en ingles + modificadores en ingles para Amazon
+        usar_en = (plat_id == "amazon" and keyword_en)
+        kw_actual = keyword_en if usar_en else keyword
+
         for cat_id, cat_config in CATEGORIAS.items():
             if estado.get("cancelar"):
                 estado["status"] = "cancelled"
                 return
 
+            # Si Amazon con keyword_en, usar modificadores en ingles
+            if usar_en and cat_id in MODS_EN:
+                mods_usar = MODS_EN[cat_id]["modificadores"]
+                pos_usar = MODS_EN[cat_id]["posicion"]
+            else:
+                mods_usar = cat_config["modificadores"]
+                pos_usar = cat_config["posicion"]
+
             resultados_cat = {}
-            for mod in cat_config["modificadores"]:
+            for mod in mods_usar:
                 if estado.get("cancelar"):
                     estado["status"] = "cancelled"
                     return
 
-                if cat_config["posicion"] == "prefijo":
-                    frase = f"{mod} {keyword}"
+                if pos_usar == "prefijo":
+                    frase = f"{mod} {kw_actual}"
                 else:
-                    frase = f"{keyword} {mod}"
+                    frase = f"{kw_actual} {mod}"
 
                 sugerencias = suggest_fn(frase)
                 if sugerencias:
@@ -538,6 +618,7 @@ def guardar_reportes(estado):
     analisis = {
         "meta": {
             "keyword": keyword,
+            "keyword_en": estado.get("keyword_en"),
             "fecha": estado["fin"],
             "plataformas_usadas": list(estado.get("plataformas", [])),
             "duracion": None,
@@ -590,6 +671,7 @@ def api_buscar():
     """Inicia una busqueda en background."""
     data = request.get_json()
     keyword = data.get("keyword", "").strip()
+    keyword_en = data.get("keyword_en", "").strip()
     plataformas = data.get("plataformas", ["google"])
     incluir_trends = data.get("trends", True)
 
@@ -603,6 +685,7 @@ def api_buscar():
     busqueda_id = f"{int(time.time())}_{keyword[:20]}"
     busquedas_activas[busqueda_id] = {
         "keyword": keyword,
+        "keyword_en": keyword_en or None,
         "plataformas": plataformas,
         "status": "pending",
         "progreso": 0,
@@ -615,7 +698,7 @@ def api_buscar():
 
     hilo = threading.Thread(
         target=ejecutar_busqueda,
-        args=(busqueda_id, keyword, plataformas, incluir_trends),
+        args=(busqueda_id, keyword, plataformas, incluir_trends, keyword_en or None),
     )
     hilo.daemon = True
     hilo.start()

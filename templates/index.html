@@ -190,6 +190,9 @@
         <input type="text" id="keyword-input" placeholder="Ej: ampollas de cabello, marketing digital..." autofocus>
         <button id="btn-search" onclick="iniciarBusqueda()">Buscar</button>
     </div>
+    <div class="search-box" style="margin-top:8px; opacity:0.85;">
+        <input type="text" id="keyword-en-input" placeholder="Keyword en ingles para Amazon (opcional): hair treatment, keratin...">
+    </div>
     <div class="options-row">
         <label class="toggle-wrap">
             <label class="toggle"><input type="checkbox" id="trends-toggle" checked><span class="slider"></span></label>
@@ -242,20 +245,25 @@ let selectedPlatforms = new Set(['google', 'youtube']);
 
 document.getElementById('keyword-input').addEventListener('keydown', e => { if (e.key === 'Enter') iniciarBusqueda(); });
 
+document.getElementById('keyword-en-input').addEventListener('keydown', e => { if (e.key === 'Enter') iniciarBusqueda(); });
+
 async function iniciarBusqueda() {
     const input = document.getElementById('keyword-input');
     const keyword = input.value.trim();
     if (!keyword) return input.focus();
+    const keywordEn = document.getElementById('keyword-en-input').value.trim();
     const trends = document.getElementById('trends-toggle').checked;
     document.getElementById('btn-search').disabled = true;
     document.getElementById('progress-section').classList.add('active');
     document.getElementById('stats-bar').classList.remove('active');
     document.getElementById('results-section').classList.remove('active');
-    document.getElementById('progress-keyword').textContent = `Buscando: "${keyword}"` + (trends ? ' + Trends' : '');
+    document.getElementById('progress-keyword').textContent = `Buscando: "${keyword}"` + (keywordEn ? ` (Amazon: "${keywordEn}")` : '') + (trends ? ' + Trends' : '');
     document.getElementById('progress-bar').style.width = '0%';
     document.getElementById('progress-pct').textContent = '0%';
     try {
-        const res = await fetch('/api/buscar', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({keyword, plataformas: [...selectedPlatforms], trends}) });
+        const payload = {keyword, plataformas: [...selectedPlatforms], trends};
+        if (keywordEn) payload.keyword_en = keywordEn;
+        const res = await fetch('/api/buscar', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
         const data = await res.json();
         busquedaId = data.busqueda_id;
         pollingInterval = setInterval(consultarEstado, 1500);
